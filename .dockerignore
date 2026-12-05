@@ -1,0 +1,15 @@
+# Keep build contexts small and exclude developer secrets/artifacts
+.git
+.venv
+venv
+**/__pycache__
+.pytest_cache
+node_modules
+**/node_modules
+frontend/dist
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite*
+*.log

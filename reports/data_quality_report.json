@@ -1,0 +1,47 @@
+{
+  "raw_records": 600,
+  "accepted_records": 600,
+  "rejected_records": 0,
+  "duplicate_records": 0,
+  "outlier_records_flagged_not_removed": 17,
+  "real_records": 0,
+  "synthetic_records": 600,
+  "unknown_source_records": 0,
+  "source_coverage": {
+    "SYNTHETIC": 600
+  },
+  "liquidity_coverage": {
+    "ILLIQUID": 390,
+    "LOW": 168,
+    "MEDIUM": 42
+  },
+  "missing_values": {
+    "bond_id": 0,
+    "issuer": 0,
+    "sector": 0,
+    "face_value": 0,
+    "coupon_rate": 0,
+    "issue_date": 0,
+    "maturity_date": 0,
+    "frequency": 0,
+    "rating": 0,
+    "currency": 0,
+    "seniority": 0,
+    "benchmark_yield": 0,
+    "credit_spread": 0,
+    "as_of_date": 0,
+    "price": 0,
+    "volume": 0,
+    "days_since_last_trade": 0,
+    "source_type": 0
+  },
+  "date_min": "2024-12-18",
+  "date_max": "2026-12-04",
+  "assumptions": [
+    "Legacy uploads without frequency default to semiannual (2); provide frequency explicitly for production use.",
+    "Missing days-since-last-trade is UNKNOWN and is not imputed as zero.",
+    "Outliers are flagged, not automatically removed.",
+    "Unknown source labels are not treated as real transactions.",
+    "ILLIQUID operational classification uses at least 90 days since last trade."
+  ]
+}

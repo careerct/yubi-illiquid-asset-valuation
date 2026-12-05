@@ -6,6 +6,45 @@ A working reference application for **Problem Statement 2**. It combines a trans
 
 ---
 
+## 0. Run the application
+
+### Windows (recommended for local development)
+
+1. Install **Python 3.12** and **Node.js 22**.
+2. Double-click `setup_windows.bat` (first run only).
+3. Double-click `run_local.bat`.
+4. The launcher waits for the FastAPI health endpoint before starting Vite, avoiding the initial frontend `ECONNREFUSED` burst.
+5. Open:
+   - Frontend: `http://127.0.0.1:5173`
+   - API: `http://127.0.0.1:8000`
+   - Swagger docs: `http://127.0.0.1:8000/docs`
+
+The local backend uses SQLite by default. The first startup creates a clearly labelled synthetic development dataset so that the interface can be explored without real-market data. It does not represent actual trades.
+
+### Docker Compose
+
+Install Docker Desktop, then run:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080` (frontend) or `http://localhost:8000/docs` (API). Compose starts PostgreSQL and runs the Alembic migration before launching FastAPI. Set a strong `POSTGRES_PASSWORD` in your shell/environment before using this outside local development.
+
+To stop the local Windows development servers, close the two command windows opened by `run_local.bat`. To stop Docker Compose, run `docker compose down`; add `-v` only if you intentionally want to delete the database volume.
+
+
+### Upload and test a sample dataset
+
+1. Start the application and open `http://127.0.0.1:5173`.
+2. Select **Datasets** in the left navigation.
+3. In **Data ingestion & provenance**, click **Choose dataset file**.
+4. Select `frontend/public/sample_bond_observations_600.csv` (or click **Download 600-row sample CSV** in the dashboard first).
+5. Confirm the success message reports 600 accepted records and 0 rejected records.
+6. Open **Model & Calibration**, select `SYNTHETIC`, and click **Retrain selected source**.
+
+The bundled sample contains synthetic development observations only. It is suitable for checking upload, preprocessing, model training, valuation and uncertainty UI flows; it is not market evidence. Supported uploads: CSV, XLSX, XLS and JSON; maximum size 25 MB. Required columns are `bond_id`, `face_value`, `coupon_rate`, `maturity_date`, `rating`, `price`, and `as_of_date`.
+
 ## 1. Architecture
 
 ### Technology Stack
@@ -55,11 +94,11 @@ The DCF engine discounts contractual coupon and principal cash flows using:
 It supports annual, semiannual, quarterly and monthly payment frequencies.
 
 **Implementation details:**
-- Uses ACT/365 time-to-payment.
+- Uses a selectable ACT/365F, ACT/360, 30/360 or ACT/ACT day-count convention.
 - Uses nominal periodic compounding.
-- The implemented schedule is a simplified convention, not a full exchange-specific day-count engine.
-- The displayed DCF is a dirty present-value approximation.
-- Accrued-interest clean-price conversion is not currently implemented.
+- Generates regular coupon dates backward from maturity.
+- Returns dirty price, clean price and accrued interest.
+- Does not infer irregular contractual stubs or business-day calendars.
 
 ### 2.2 Comparable-Bond Analysis
 
@@ -106,6 +145,99 @@ Supported nominal prediction intervals:
 
 ---
 
+
+## 2.5 Supported pricing conventions and limitations
+
+The valuation request accepts `day_count_convention`:
+
+- `ACT/365F`
+- `ACT/360`
+- `30/360`
+- `ACT/ACT` (ISDA year splitting)
+
+The DCF output includes:
+- `dirty_price`
+- `clean_price`
+- `accrued_interest`
+- previous and next coupon dates
+- discount yield and convention metadata
+
+The identity is `dirty_price = clean_price + accrued_interest`.
+
+Coupon dates are generated backward from maturity on a regular schedule. The engine does not infer contractual irregular stubs, business-day calendars, ex-coupon rules, or instrument-specific redemption options. Supply a verified contractual schedule before using those features in production.
+
+## 2.6 Comparable bond screening
+
+The valuation endpoint and Bond Explorer use the same comparable screening function. It considers rating, maturity, coupon, sector, liquidity, currency and seniority. Currency is matched when known; known seniority is matched exactly. The estimate is withheld unless at least three peers pass the configured similarity threshold. The API returns the selected peers and similarity scores.
+
+## 2.7 Source-specific model evaluation
+
+Model training can be restricted to one source type:
+
+```bash
+# Train only on real public observations
+curl -X POST "http://localhost:8000/api/models/train?source_type=REAL_PUBLIC"
+
+# Train only on synthetic observations
+curl -X POST "http://localhost:8000/api/models/train?source_type=SYNTHETIC"
+```
+
+If the active dataset contains multiple source types, select one explicitly. The system does not silently mix real and synthetic records. Each candidate model receives independent held-out test metrics; selection is based on calibration MAE, not test performance.
+
+The evaluation report includes error and global-interval coverage within credit-rating, liquidity and maturity groups. These subgroup results are diagnostics using the global conformal radius; they are not group-conditional conformal guarantees. Groups with fewer than ten test observations are flagged.
+
+## 2.8 Building historical real observations from the bundled normalized data
+
+The repository includes previously uploaded and normalized RBI, NSE WDM, debt-list, primary-issuance and CARE disclosure files. The integration script preserves their different meanings.
+
+Run:
+
+```bash
+python scripts/integrate_uploaded_datasets.py
+```
+
+Then verify the NSE source documentation for the quote face-value basis. Do not guess it. Build historical last-trade observations only after confirming the basis:
+
+```bash
+python scripts/build_real_observations.py --price-face-value-basis <verified_basis>
+```
+
+Or use the Datasets page / Swagger endpoint:
+
+```text
+POST /api/data/build-real-observations?price_face_value_basis=<verified_basis>
+```
+
+The builder:
+- joins benchmark yields only from dates on or before the last-trade date;
+- joins rating/face-value fields only by exact ISIN from the debt-list file;
+- leaves unknown ratings and liquidity fields unknown;
+- estimates YTM and credit spread using a documented regular-coupon approximation;
+- writes a rejection and limitation report.
+
+**Important source limitation:** NSE WDM input is a last-traded-price security-master snapshot, not a full historical secondary-market trade tape. Its price is historical at the recorded last-trade date, not a current fair value. The uploaded primary issuance file is not treated as secondary trading. CARE payment disclosures are not treated as rating histories. The quote basis, clean/dirty price treatment and YTM approximation must be validated before interpreting results.
+
+## 2.9 Direct public-file collection
+
+Automated download is intentionally limited to verified direct file URLs. Copy the manifest template:
+
+```bash
+cp data/source_manifest.example.csv data/source_manifest.csv
+```
+
+Add provider-approved direct file URLs with columns `source_name,url,relative_path`, then run:
+
+```bash
+python scripts/collect_public_files.py
+```
+
+The collector rejects HTML portal pages, records SHA-256 hashes and retrieval timestamps, and does not scrape restricted sites. If a provider only offers manual export, download the file through its portal and use Dataset Management upload.
+
+## 2.10 Persistence
+
+Uploaded or built active observations are saved to `data/processed/active_dataset.csv`. The model artifact is saved under `models/` with a dataset fingerprint and source type. On restart, the backend restores a matching artifact or retrains from the persisted active dataset. Docker Compose mounts `data/`, `reports/`, PostgreSQL data and model artifacts to persistent storage.
+
+
 ## 3. Data Sources and Provenance
 
 The source catalogue is documented in `reports/dataset_inventory.md`.
@@ -119,9 +251,7 @@ Investigated public portals include:
 | RBI Database on Indian Economy | [RBI DBIE](https://data.rbi.org.in/DBIE/) |
 | BSE Debt Market | [BSE](https://www.bseindia.com/markets/debt/debt_search.aspx) |
 
-These are catalogued public sources; this repository does not claim that external files were downloaded.
-
-Export legally accessible CSV, Excel or JSON files from the source portal and upload them through Dataset Management.
+The repository includes uploaded source exports under `data/raw/` and normalized files under `data/processed/`. The public-source catalogue does not imply that every portal can be downloaded automatically. Export legally accessible CSV, Excel or JSON files from the source portal when direct-file collection is unavailable, then use the ingestion pipeline or Dataset Management upload.
 
 ### Required Dataset Columns
 
@@ -135,7 +265,7 @@ price
 as_of_date
 ```
 
-Preserve a `source_type` column (`real` or `synthetic`) and original source metadata.
+Preserve a `source_type` column (`REAL_PUBLIC` or `SYNTHETIC`) and original source metadata.
 
 **Do not combine synthetic observations with real market trades in reported real-world metrics.**
 
@@ -250,6 +380,7 @@ docker compose down -v
 | GET | `/api/health` |
 | GET | `/api/config` |
 | GET | `/api/dashboard/summary` |
+| GET | `/api/dashboard/analytics` |
 
 ### Data Management
 
@@ -260,6 +391,9 @@ docker compose down -v
 | GET | `/api/data/quality-report` |
 | POST | `/api/data/upload` |
 | POST | `/api/data/collect` |
+| POST | `/api/data/collect-files` |
+| POST | `/api/data/integrate-sources` |
+| POST | `/api/data/build-real-observations?price_face_value_basis=...` |
 | POST | `/api/data/generate-synthetic` |
 | POST | `/api/data/preprocess` |
 

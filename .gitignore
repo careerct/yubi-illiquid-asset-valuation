@@ -28,3 +28,10 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Runtime model and active dataset artifacts
+models/*.joblib
+models/*.json
+data/processed/active_dataset.csv
+data/source_manifest.csv
+reports/download_manifest_report.json

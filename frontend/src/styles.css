@@ -4,3 +4,23 @@
 @media(max-width:1050px){.main{padding:25px 24px}.sidebar{width:215px}.main{margin-left:215px;width:calc(100% - 215px)}.stats{grid-template-columns:repeat(2,1fr)}.grid-two{grid-template-columns:1fr}.hero-graphic{width:34%}}
 @media(max-width:700px){.sidebar{position:static;width:100%;height:auto;padding:12px;display:block}.shell{display:block}.brand{padding:0 4px 12px}.workspace,.side-bottom{display:none}nav{display:flex;overflow:auto}nav button{white-space:nowrap;padding:9px}.main{margin:0;width:100%;padding:20px 14px}.hero{padding:25px;min-height:0}.hero-graphic{display:none}.hero h2{font-size:25px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:18px}.valuation-layout{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr 1fr}.panel{padding:16px}.header-right .status{display:none}footer{display:block;line-height:2}footer span{display:block}}
 .search-input,.bond-select{border:1px solid #dfe6ea;border-radius:7px;padding:10px 12px;font:12px 'DM Sans';color:#253443;background:#fff;margin:0 0 14px;outline-color:#48b99a}.search-input{width:min(100%,360px)}.bond-select{margin:0;min-width:160px}
+
+
+/* Added controls for dataset building, searchable bond filters and pagination. */
+.header-actions,.filter-row,.pagination{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-actions{justify-content:flex-end}
+.filter-row{margin:14px 0}
+.filter-row .search-input{flex:1;min-width:220px}
+.pagination{justify-content:flex-end;padding-top:14px}
+.pagination span{margin-right:auto;color:#718096;font-size:12px}
+@media(max-width:760px){
+  .header-actions{width:100%;justify-content:flex-start}
+  .header-actions .search-input{max-width:100%!important}
+  .filter-row>*{width:100%;max-width:none}
+  .pagination{justify-content:space-between}
+}
+
+.bond-picker{display:flex;flex-direction:column;gap:7px;margin:12px 0;color:#718096;font-size:12px}
+.bond-picker select{max-width:100%}
+
+.upload-row{flex-wrap:wrap}.upload-primary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:11px 16px;background:#167e68;color:#fff;font-weight:700;border:1px solid #167e68}.upload-primary:hover{background:#116b59}.upload-primary input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%)}.upload-primary:focus-within{outline:3px solid #8ddbc4;outline-offset:2px}.sample-download{display:inline-flex;align-items:center;min-height:40px;padding:9px 13px;border:1px solid #dbe5e2;border-radius:8px;color:#267d69;text-decoration:none;font-size:11px;font-weight:600}.sample-download:hover{background:#f2faf6}.upload-help{flex-basis:100%;line-height:1.5}.upload-status{font-size:11px;color:#277e69;background:#eef7f3;border-radius:7px;padding:10px 12px;margin:-8px 0 16px}
