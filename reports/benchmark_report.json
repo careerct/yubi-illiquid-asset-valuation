@@ -1,0 +1,64 @@
+{
+  "environment": {
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.13.5",
+    "logical_cpu_count": 3
+  },
+  "dataset": {
+    "records": 600,
+    "source_type": "synthetic",
+    "train_records": 390,
+    "calibration_records": 101,
+    "test_records": 109
+  },
+  "inference_benchmark": {
+    "calls": 250,
+    "p50_ms": 1.0869225000078586,
+    "p95_ms": 1.677091000033215,
+    "p99_ms": 2.854441000067709
+  },
+  "model_metrics": {
+    "selected_model": "DCF baseline",
+    "model_comparison": {
+      "Linear Regression": {
+        "calibration_mae": 4740.009937983188
+      },
+      "Random Forest": {
+        "calibration_mae": 1686.9729976284657
+      },
+      "Gradient Boosting": {
+        "calibration_mae": 2150.819559317255
+      },
+      "DCF baseline": {
+        "calibration_mae": 383.45200456550697,
+        "eligible": true
+      }
+    },
+    "test_mae": 695.4087337357458,
+    "test_rmse": 1485.1215624872004,
+    "test_r2": 0.9991250739065117,
+    "test_coverage": {
+      "80": {
+        "nominal": 0.8,
+        "empirical": 0.7522935779816514,
+        "mean_width": 1806.4785479143054
+      },
+      "90": {
+        "nominal": 0.9,
+        "empirical": 0.908256880733945,
+        "mean_width": 2932.932227636164
+      },
+      "95": {
+        "nominal": 0.95,
+        "empirical": 0.9541284403669725,
+        "mean_width": 4733.195391383553
+      }
+    },
+    "train_records": 390,
+    "calibration_records": 101,
+    "test_records": 109,
+    "test_period_start": "2026-08-02 00:00:00",
+    "test_period_end": "2026-12-04 00:00:00"
+  },
+  "note": "Local in-process inference only; not end-to-end API or concurrent throughput benchmark. Memory and CPU utilization were not sampled."
+}
