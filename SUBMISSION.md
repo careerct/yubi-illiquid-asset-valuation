@@ -1,44 +1,82 @@
-Submission Header: Problem 2 – Illiquid Asset Valuation & Uncertainty Calibration
+# Problem 2 – Illiquid Asset Valuation & Uncertainty Calibration
 
-Candidate Name: Dinesh Kumar S
-Institution & Roll Identifier: Madras Institute of Technology | 2023503704
-GitHub Repository Link: https://github.com/careerct/yubi-illiquid-asset-valuation
-Target Commit Hash: UPDATE AFTER FINAL LOCAL COMMIT
+**Candidate Name:** Dinesh Kumar S  
+**Institution & Roll Identifier:** Madras Institute of Technology | 2023503704  
+**GitHub Repository:** https://github.com/careerct/yubi-illiquid-asset-valuation 
+**Target Commit Hash:** 653ad7bb20f7a9f788a4fb8c60906e3151d45a8a
 
-1. Problem Definition
+## 1. Problem Definition
 
-Illiquid fixed-income instruments have sparse or stale transactions. A last-traded price may not represent current fair value. This application combines transparent valuation methods with prediction intervals and explicit source provenance.
+Illiquid fixed-income instruments have infrequent transactions and potentially stale prices. Their last traded prices may not represent current fair value. This project develops an inference engine combining financial valuation, machine-learning evaluation and statistically calibrated prediction intervals to estimate bond values and communicate uncertainty.
 
-2. Solution Approach with Use Case
+## 2. Solution Approach with Use Case
 
-The user reviews data provenance, selects or enters a bond, supplies market inputs, and requests a valuation. The backend computes a DCF estimate, screens comparable bonds, obtains an ML estimate and returns a point estimate with 80%, 90% and 95% split-conformal prediction intervals. Users can upload datasets, build historical observations from normalized NSE/RBI files, inspect model diagnostics and view valuation history.
+1. Users explore available bond observations through the dashboard.
+2. Users upload datasets for validation and preprocessing.
+3. The pipeline validates financial fields, dates, duplicates and source labels, and flags price outliers.
+4. Engineered features describe maturity, price-to-face ratio and liquidity.
+5. The valuation workflow produces discounted cash-flow estimates and model-based predictions.
+6. Chronological data partitions support model training, calibration and independent testing.
+7. Split-conformal prediction generates 80%, 90% and 95% prediction intervals.
+8. Users inspect valuation history, model metrics, data quality and analytics.
 
-Model training can be restricted to REAL_PUBLIC or SYNTHETIC observations; mixed datasets require an explicit source selection. The selected estimator is chosen by calibration MAE, not test-set performance. No arbitrary valuation-fusion weights are used.
+Source provenance is retained so synthetic observations are not presented as real market transactions. Model selection uses calibration MAE, keeping test data separate from model selection.
 
-3. User Interface Design
+## 3. User Interface Design
 
-React/Vite dashboard pages cover overview, valuation, bond exploration, comparables, datasets, model diagnostics, uncertainty analysis and history. Recharts displays price, rating, liquidity and coverage distributions. FastAPI provides Swagger documentation.
+The React dashboard provides bond valuation, bond exploration, dataset management, model training and calibration, uncertainty analysis, valuation history and dashboard analytics. The FastAPI backend exposes interactive Swagger documentation.
 
-4. System Architecture & Technical Approach
+## 4. System Architecture & Technical Approach
 
-Stack: React, Vite, Tailwind, Recharts, Axios; FastAPI, Pydantic; Pandas, NumPy, SciPy, scikit-learn; SQLAlchemy and PostgreSQL in Docker Compose, with SQLite for local development.
+**Stack:** React, Vite, Python, FastAPI, Pandas, NumPy, Scikit-learn, SQLAlchemy, PostgreSQL, Docker Compose and Pytest.
 
-DCF discounts regular coupon and principal cash flows using benchmark yield plus credit spread. Supported day counts are ACT/365F, ACT/360, 30/360 and ACT/ACT. The output distinguishes dirty price, clean price and accrued interest. Irregular stubs, business-day calendars and ex-coupon conventions are not inferred.
+**Valuation:** Discounted cash flow estimates present value from future coupon and principal payments:
 
-Comparable screening considers rating, maturity, coupon, sector, currency, seniority and liquidity; the peer estimate is withheld when fewer than three peers pass. ML candidates are Linear Regression, Random Forest and Gradient Boosting. Split conformal uses face-value-normalized absolute residuals and finite-sample rank handling.
+\[
+P=\sum_{t=1}^{n}\frac{CF_t}{(1+r_t)^t}
+\]
 
-5. Invariants, Concurrency & Edge Conditions
+**Model evaluation:** Linear Regression, Random Forest and Gradient Boosting are compared with a DCF baseline. Data is chronologically partitioned into 65% training, 17% calibration and 18% testing.
 
-Input validation enforces positive face value, coupon bounds, maturity ordering and supported frequencies/day counts. Source labels are canonicalized. Missing trade age remains UNKNOWN. Outliers are flagged, not silently deleted. Benchmark observations are selected only on or before the last-trade date. Test data is excluded from fitting and calibration. Conformal rank overflow returns an infinite radius. Concurrency guarantees have not been established.
+**Uncertainty:** Normalized split-conformal prediction uses absolute residuals scaled by face value. Finite-sample quantile handling supports conservative infinite bounds when the required rank exceeds the calibration sample.
 
-6. Empirical Benchmarks & Performance Metrics
+## 5. Invariants, Concurrency & Edge Conditions
 
-Local benchmark: Linux x86_64, Python 3.13.5, 5 logical CPUs; 600 synthetic observations (390 train / 101 calibration / 109 test). Selected model: DCF baseline. Test MAE ₹695.41; RMSE ₹1,485.12; R² 0.999125. Empirical coverage: 80% nominal → 75.23%; 90% → 90.83%; 95% → 95.41%. For 250 in-process calls, p50/p95/p99 were 1.247/1.567/2.420 ms. These are synthetic/local results, not real-market accuracy or concurrent API throughput.
+Automated tests cover invalid bond inputs, unsupported frequencies, invalid yield domains, uncertainty interval containment and nesting, empty calibration data, credit-spread price direction, deterministic synthetic generation and model training, chronological leakage prevention, and exclusion of target/date fields from model features.
 
-7. Trade-Off Analysis & Scalability Limits
+Preprocessing rejects invalid financial rows, identifies duplicates, flags outliers without removing them, and leaves missing trade age as UNKNOWN. Production concurrency guarantees have not been established.
 
-The application favors explainable valuation and a compact service. At higher scale, profile database scans, in-memory preprocessing/training and synchronous inference. Potential remedies include indexed queries, batched valuation, background training and worker scaling; these have not been benchmarked.
+## 6. Empirical Benchmarks & Performance Metrics
 
-8. AI Assistance Audit Log
+**Evaluation dataset:** 600 synthetic observations: 390 training, 101 calibration and 109 test observations. Test period: 2 August–4 December 2026. Selected estimator: DCF baseline.
 
-OpenAI ChatGPT assisted with code drafting, architecture review and test design. An earlier generated database-seeding change passed Pandas Timestamp values into SQLAlchemy string columns; diagnosis identified a boundary-type mismatch and dates were converted to ISO strings before persistence. A conformal test expectation was also corrected against the finite-sample rank formula. Changes were reviewed with automated tests. Docker/PostgreSQL deployment and Vite production build remain unverified in this environment.
+| Model | Calibration MAE (₹) | Test MAE (₹) | Test RMSE (₹) | R² |
+|---|---:|---:|---:|---:|
+| Linear Regression | 4,815.97 | 5,010.54 | 6,978.70 | 0.98068 |
+| Random Forest | 1,688.60 | 2,114.41 | 3,834.57 | 0.99417 |
+| Gradient Boosting | 2,150.82 | 2,995.10 | 5,057.91 | 0.98985 |
+| **DCF baseline** | **383.45** | **695.41** | **1,485.12** | **0.99913** |
+
+**Conformal test coverage:**
+
+| Nominal | Empirical | Mean interval width (₹) |
+|---|---:|---:|
+| 80% | 75.23% | 1,806.48 |
+| 90% | 90.83% | 2,932.93 |
+| 95% | 95.41% | 4,733.20 |
+
+**Per-row ML inference latency:** Linear Regression 0.0516 ms; Random Forest 0.3183 ms; Gradient Boosting 0.0974 ms.
+
+The recorded metrics output did not retain benchmark host hardware or OS parameters. These are synthetic-data results, not evidence of real-market accuracy. Per-row latency is not concurrent API throughput.
+
+**Testing and deployment:** 30/30 Pytest tests passed. Docker health verification reported backend OK, database connected and model available; frontend returned HTTP 200.
+
+## 7. Trade-Off Analysis & Scalability Limits
+
+The DCF baseline was selected because it achieved lower calibration and test errors than the ML candidates on this synthetic dataset. The system favors transparent financial calculations and explicit uncertainty over unverified model fusion.
+
+Current synchronous workflows and in-memory preprocessing may become bottlenecks as data grows. Database indexing, batch valuation, background training and worker scaling are potential improvements, not yet benchmarked. Subgroup results also show that global conformal intervals do not guarantee subgroup-specific coverage.
+
+## 8. AI Assistance Audit Log
+
+OpenAI ChatGPT assisted with code explanations, architecture review, debugging discussions, test design and documentation. Suggestions were checked against the implementation and automated tests. The development record does not establish a specific AI-generated production defect and correction; no such incident is claimed here. Any required defect example should be added only if supported by the actual development history.
